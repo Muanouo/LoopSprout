@@ -1,0 +1,439 @@
+{
+  "entities": {
+    "Project": {
+      "title": "Project",
+      "description": "A college youth circular sustainability project recruiting partners and resources.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Project title"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["SDGs", "藝文", "環境", "健康", "科技"],
+          "description": "Primary sustainability track"
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 600,
+          "description": "Project introduction and impact goals"
+        },
+        "school": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Initiator university or student organization"
+        },
+        "neededSkills": {
+          "type": "array",
+          "description": "Up to 8 required skills or partner roles"
+        },
+        "neededResources": {
+          "type": "array",
+          "description": "Up to 8 required physical or material resources"
+        },
+        "photos": {
+          "type": "array",
+          "description": "1 to 6 image paths or URLs for the project photo carousel"
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the project creator"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50,
+          "description": "Display name of the project creator"
+        },
+        "applicantCount": {
+          "type": "integer",
+          "description": "Number of youth applicants who joined"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["recruiting", "in_progress", "completed"],
+          "description": "Lifecycle status of the project"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "description": "Public visibility flag for catalog listing"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update"
+        }
+      },
+      "required": [
+        "title",
+        "category",
+        "summary",
+        "school",
+        "neededSkills",
+        "neededResources",
+        "photos",
+        "authorId",
+        "authorName",
+        "applicantCount",
+        "status",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProjectApplication": {
+      "title": "ProjectApplication",
+      "description": "Private recruitment application submitted by a student to join a project.",
+      "type": "object",
+      "properties": {
+        "projectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "applicantId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "applicantName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "schoolDepartment": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "contactEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "skillsOffered": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "motivation": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "accepted", "declined"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "projectId",
+        "applicantId",
+        "applicantName",
+        "schoolDepartment",
+        "contactEmail",
+        "skillsOffered",
+        "motivation",
+        "status",
+        "createdAt"
+      ]
+    },
+    "CircularResource": {
+      "title": "CircularResource",
+      "description": "A reusable material or equipment item listed for seeking or claiming.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "listingType": {
+          "type": "string",
+          "enum": ["找資源", "資源招領"]
+        },
+        "condition": {
+          "type": "string",
+          "enum": ["免費", "售出"]
+        },
+        "priceNote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "quantity": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "location": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "description": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 400
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "matched", "closed"]
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "name",
+        "listingType",
+        "condition",
+        "priceNote",
+        "quantity",
+        "location",
+        "description",
+        "authorId",
+        "authorName",
+        "status",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CorporateSupport": {
+      "title": "CorporateSupport",
+      "description": "Private corporate sponsorship donation or industry-academia collaboration proposal.",
+      "type": "object",
+      "properties": {
+        "sponsorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "organizationName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "contactName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "contactEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "supportType": {
+          "type": "string",
+          "enum": ["經費斗內", "產學合作"]
+        },
+        "targetProjectTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "budgetOrScope": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "message": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 600
+        },
+        "status": {
+          "type": "string",
+          "enum": ["submitted", "reviewing", "confirmed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "sponsorUid",
+        "organizationName",
+        "contactName",
+        "contactEmail",
+        "supportType",
+        "targetProjectTitle",
+        "budgetOrScope",
+        "message",
+        "status",
+        "createdAt"
+      ]
+    },
+    "UserPublicProfile": {
+      "title": "UserPublicProfile",
+      "description": "Non-PII public display profile for platform participants.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "school": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "school", "createdAt", "updatedAt"]
+    },
+    "ResourceClaim": {
+      "title": "ResourceClaim",
+      "description": "Private claim or offer inquiry submitted for a circular resource listing.",
+      "type": "object",
+      "properties": {
+        "resourceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "claimerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "claimerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "contactEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "message": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["resourceId", "claimerId", "claimerName", "contactEmail", "message", "createdAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII document storing user email.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Public youth circular sustainability projects."
+    },
+    "/projects/{projectId}/applications/{applicationId}": {
+      "schema": { "$ref": "#/entities/ProjectApplication" },
+      "description": "Private student applications to join a specific project."
+    },
+    "/resources/{resourceId}": {
+      "schema": { "$ref": "#/entities/CircularResource" },
+      "description": "Public circular resource listings for seeking or claiming."
+    },
+    "/resources/{resourceId}/claims/{claimId}": {
+      "schema": { "$ref": "#/entities/ResourceClaim" },
+      "description": "Private claim or offer inquiries on a circular resource."
+    },
+    "/corporate_supports/{supportId}": {
+      "schema": { "$ref": "#/entities/CorporateSupport" },
+      "description": "Private corporate sponsorship and industry-academia collaboration requests."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPublicProfile" },
+      "description": "Public user profiles without PII."
+    },
+    "/users/{userId}/private/info": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Owner-only PII document containing user email."
+    }
+  }
+}

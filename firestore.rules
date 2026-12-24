@@ -1,0 +1,424 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidEmail(val) {
+      return val is string && val.size() >= 5 && val.size() <= 120 && val.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+
+    function isValidBoundedStringList(arr, minItems, maxItems) {
+      return arr is list
+        && arr.size() >= minItems
+        && arr.size() <= maxItems
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() >= 1 && arr[0].size() <= 300));
+    }
+
+    // --- Validation Blueprints ---
+    function isValidProject(data) {
+      return data.keys().hasAll([
+          'title', 'category', 'summary', 'school',
+          'neededSkills', 'neededResources', 'photos',
+          'authorId', 'authorName', 'applicantCount',
+          'status', 'visibility', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'category', 'summary', 'school',
+          'neededSkills', 'neededResources', 'photos',
+          'authorId', 'authorName', 'applicantCount',
+          'status', 'visibility', 'createdAt', 'updatedAt'
+        ])
+        && isValidString(data.title, 2, 80)
+        && data.category in ['SDGs', '藝文', '環境', '健康', '科技']
+        && isValidString(data.summary, 10, 600)
+        && isValidString(data.school, 2, 60)
+        && isValidBoundedStringList(data.neededSkills, 1, 8)
+        && isValidBoundedStringList(data.neededResources, 1, 8)
+        && isValidBoundedStringList(data.photos, 1, 6)
+        && isValidId(data.authorId)
+        && isValidString(data.authorName, 1, 50)
+        && data.applicantCount is int && data.applicantCount >= 0 && data.applicantCount <= 10000
+        && data.status in ['recruiting', 'in_progress', 'completed']
+        && data.visibility == 'public'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidApplication(data, projectId) {
+      return data.keys().hasAll([
+          'projectId', 'applicantId', 'applicantName',
+          'schoolDepartment', 'contactEmail', 'skillsOffered',
+          'motivation', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'projectId', 'applicantId', 'applicantName',
+          'schoolDepartment', 'contactEmail', 'skillsOffered',
+          'motivation', 'status', 'createdAt'
+        ])
+        && data.projectId == projectId
+        && isValidId(data.applicantId)
+        && isValidString(data.applicantName, 1, 50)
+        && isValidString(data.schoolDepartment, 2, 80)
+        && isValidEmail(data.contactEmail)
+        && isValidString(data.skillsOffered, 2, 200)
+        && isValidString(data.motivation, 5, 500)
+        && data.status in ['pending', 'accepted', 'declined']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidResource(data) {
+      return data.keys().hasAll([
+          'name', 'listingType', 'condition', 'priceNote',
+          'quantity', 'location', 'description',
+          'authorId', 'authorName', 'status', 'visibility',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name', 'listingType', 'condition', 'priceNote',
+          'quantity', 'location', 'description',
+          'authorId', 'authorName', 'status', 'visibility',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidString(data.name, 2, 80)
+        && data.listingType in ['找資源', '資源招領']
+        && data.condition in ['免費', '售出']
+        && isValidString(data.priceNote, 0, 40)
+        && isValidString(data.quantity, 1, 40)
+        && isValidString(data.location, 2, 60)
+        && isValidString(data.description, 5, 400)
+        && isValidId(data.authorId)
+        && isValidString(data.authorName, 1, 50)
+        && data.status in ['open', 'matched', 'closed']
+        && data.visibility == 'public'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidResourceClaim(data, resourceId) {
+      return data.keys().hasAll([
+          'resourceId', 'claimerId', 'claimerName',
+          'contactEmail', 'message', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'resourceId', 'claimerId', 'claimerName',
+          'contactEmail', 'message', 'createdAt'
+        ])
+        && data.resourceId == resourceId
+        && isValidId(data.claimerId)
+        && isValidString(data.claimerName, 1, 50)
+        && isValidEmail(data.contactEmail)
+        && isValidString(data.message, 5, 400)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCorporateSupport(data) {
+      return data.keys().hasAll([
+          'sponsorUid', 'organizationName', 'contactName',
+          'contactEmail', 'supportType', 'targetProjectTitle',
+          'budgetOrScope', 'message', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'sponsorUid', 'organizationName', 'contactName',
+          'contactEmail', 'supportType', 'targetProjectTitle',
+          'budgetOrScope', 'message', 'status', 'createdAt'
+        ])
+        && isValidId(data.sponsorUid)
+        && isValidString(data.organizationName, 2, 80)
+        && isValidString(data.contactName, 1, 50)
+        && isValidEmail(data.contactEmail)
+        && data.supportType in ['經費斗內', '產學合作']
+        && isValidString(data.targetProjectTitle, 2, 100)
+        && isValidString(data.budgetOrScope, 2, 100)
+        && isValidString(data.message, 5, 600)
+        && data.status in ['submitted', 'reviewing', 'confirmed']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUserPublic(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'school', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'school', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && isValidString(data.displayName, 1, 50)
+        && isValidString(data.school, 0, 60)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivate(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'updatedAt'])
+        && data.uid == userId
+        && isValidEmail(data.email)
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: projects (Non-PII Public Catalog) ---
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && (
+        existing().visibility == 'public'
+        || (isSignedIn() && existing().authorId == request.auth.uid)
+      );
+
+      allow list: if existing().visibility == 'public'
+        || (isSignedIn() && existing().authorId == request.auth.uid);
+
+      allow create: if isVerified()
+        && isValidId(projectId)
+        && isValidProject(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().applicantCount == 0
+        && incoming().status == 'recruiting'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(projectId)
+        && isValidProject(incoming())
+        && existing().status != 'completed'
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Owner edits project details or lifecycle status
+          (
+            existing().authorId == request.auth.uid
+            && incoming().applicantCount == existing().applicantCount
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'category', 'summary', 'school',
+              'neededSkills', 'neededResources', 'photos',
+              'status', 'updatedAt'
+            ])
+          )
+          ||
+          // Action 2: Verified user increments applicantCount atomically with application creation
+          (
+            incoming().applicantCount == existing().applicantCount + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['applicantCount', 'updatedAt'])
+            && !exists(/databases/$(database)/documents/projects/$(projectId)/applications/$(request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/projects/$(projectId)/applications/$(request.auth.uid))
+          )
+        );
+
+      allow delete: if isVerified()
+        && isValidId(projectId)
+        && existing().authorId == request.auth.uid;
+
+      // --- Subcollection: applications (PII-protected, Master Gate enforced) ---
+      match /applications/{applicationId} {
+        allow get: if isSignedIn()
+          && isValidId(projectId)
+          && isValidId(applicationId)
+          && (
+            existing().applicantId == request.auth.uid
+            || get(/databases/$(database)/documents/projects/$(projectId)).data.authorId == request.auth.uid
+          );
+
+        allow list: if isSignedIn()
+          && isValidId(projectId)
+          && (
+            existing().applicantId == request.auth.uid
+            || get(/databases/$(database)/documents/projects/$(projectId)).data.authorId == request.auth.uid
+          );
+
+        allow create: if isVerified()
+          && isValidId(projectId)
+          && isValidId(applicationId)
+          && applicationId == request.auth.uid
+          && isValidApplication(incoming(), projectId)
+          && incoming().applicantId == request.auth.uid
+          && incoming().status == 'pending'
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/projects/$(projectId));
+
+        allow update: if isVerified()
+          && isValidId(projectId)
+          && isValidId(applicationId)
+          && isValidApplication(incoming(), projectId)
+          && existing().status == 'pending'
+          && incoming().applicantId == existing().applicantId
+          && incoming().projectId == existing().projectId
+          && incoming().createdAt == existing().createdAt
+          && get(/databases/$(database)/documents/projects/$(projectId)).data.authorId == request.auth.uid
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+
+        allow delete: if isVerified()
+          && isValidId(projectId)
+          && isValidId(applicationId)
+          && existing().applicantId == request.auth.uid;
+      }
+    }
+
+    // --- Collection: resources (Non-PII Public Circular Resource Hub) ---
+    match /resources/{resourceId} {
+      allow get: if isValidId(resourceId) && (
+        existing().visibility == 'public'
+        || (isSignedIn() && existing().authorId == request.auth.uid)
+      );
+
+      allow list: if existing().visibility == 'public'
+        || (isSignedIn() && existing().authorId == request.auth.uid);
+
+      allow create: if isVerified()
+        && isValidId(resourceId)
+        && isValidResource(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().status == 'open'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(resourceId)
+        && isValidResource(incoming())
+        && existing().status != 'closed'
+        && existing().authorId == request.auth.uid
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Owner updates listing details
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'listingType', 'condition', 'priceNote',
+            'quantity', 'location', 'description', 'status', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerified()
+        && isValidId(resourceId)
+        && existing().authorId == request.auth.uid;
+
+      // --- Subcollection: claims (PII-protected, Master Gate enforced) ---
+      match /claims/{claimId} {
+        allow get: if isSignedIn()
+          && isValidId(resourceId)
+          && isValidId(claimId)
+          && (
+            existing().claimerId == request.auth.uid
+            || get(/databases/$(database)/documents/resources/$(resourceId)).data.authorId == request.auth.uid
+          );
+
+        allow list: if isSignedIn()
+          && isValidId(resourceId)
+          && (
+            existing().claimerId == request.auth.uid
+            || get(/databases/$(database)/documents/resources/$(resourceId)).data.authorId == request.auth.uid
+          );
+
+        allow create: if isVerified()
+          && isValidId(resourceId)
+          && isValidId(claimId)
+          && isValidResourceClaim(incoming(), resourceId)
+          && incoming().claimerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/resources/$(resourceId));
+
+        allow update: if false;
+
+        allow delete: if isVerified()
+          && isValidId(resourceId)
+          && isValidId(claimId)
+          && existing().claimerId == request.auth.uid;
+      }
+    }
+
+    // --- Collection: corporate_supports (PII-protected Owner-Only) ---
+    match /corporate_supports/{supportId} {
+      allow get: if isSignedIn()
+        && isValidId(supportId)
+        && existing().sponsorUid == request.auth.uid;
+
+      allow list: if isSignedIn()
+        && existing().sponsorUid == request.auth.uid;
+
+      allow create: if isVerified()
+        && isValidId(supportId)
+        && isValidCorporateSupport(incoming())
+        && incoming().sponsorUid == request.auth.uid
+        && incoming().status == 'submitted'
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isVerified()
+        && isValidId(supportId)
+        && existing().sponsorUid == request.auth.uid
+        && existing().status == 'submitted';
+    }
+
+    // --- Collection: users (Split Public / Private PII Isolation) ---
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+
+      allow create: if isVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserPublic(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserPublic(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'school', 'updatedAt']);
+
+      allow delete: if false;
+
+      match /private/{docId} {
+        allow get: if isSignedIn() && isValidId(userId) && docId == 'info' && request.auth.uid == userId;
+        allow list: if false;
+
+        allow create: if isVerified()
+          && isValidId(userId)
+          && docId == 'info'
+          && request.auth.uid == userId
+          && isValidUserPrivate(incoming(), userId)
+          && incoming().updatedAt == request.time;
+
+        allow update: if isVerified()
+          && isValidId(userId)
+          && docId == 'info'
+          && request.auth.uid == userId
+          && isValidUserPrivate(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+
+        allow delete: if false;
+      }
+    }
+  }
+}
